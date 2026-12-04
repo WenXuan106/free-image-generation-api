@@ -26,16 +26,19 @@ export default {
             // "@cf/runwayml/stable-diffusion-v1-5-img2img"
             // "@cf/runwayml/stable-diffusion-v1-5-inpainting"
             // "@cf/stabilityai/stable-diffusion-xl-base-1.0"
-
             // 🧠 Generate image from prompt
-            const result = await env.AI.run(
-                "@cf/stabilityai/stable-diffusion-xl-base-1.0",
-                { prompt }
-            );
+const result = await env.AI.run(
+    "@cf/black-forest-labs/flux-1-schnell",
+    { prompt }
+);
 
-            return new Response(result, {
-                headers: { "Content-Type": "image/jpeg" },
-            });
+// flux-1-schnell returns { image: "<base64 jpeg>" }, not raw bytes like
+// the old (deprecated) SDXL model did — decode it before responding.
+const imageBytes = Uint8Array.from(atob(result.image), c => c.charCodeAt(0));
+
+return new Response(imageBytes, {
+    headers: { "Content-Type": "image/jpeg" },
+});
         } catch (err) {
             return json({ error: "Failed to generate image", details: err.message }, 500);
         }
